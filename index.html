@@ -171,10 +171,26 @@
   }
   .contact-box h2 { font-size: clamp(28px, 4vw, 38px); }
   .contact-box p { color: #d6d4dd; margin: 14px auto 26px; max-width: 46ch; }
-  .contact-links { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-  .contact-links a.alt {
-    background: transparent; box-shadow: none; border: 2px solid rgba(255,255,255,.35);
+  .form { max-width: 560px; margin: 0 auto; text-align: left; display: grid; gap: 14px; }
+  .form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form label { display: grid; gap: 6px; font-weight: 700; font-size: 15px; color: #fff; }
+  .form input, .form textarea {
+    font: inherit; font-weight: 400; font-size: 16px;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 12px 14px;
+    width: 100%;
   }
+  .form textarea { resize: vertical; }
+  .form input:focus, .form textarea:focus { outline: none; border-color: var(--coral); }
+  .form .btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; justify-self: center; margin-top: 6px; }
+  .form .btn:disabled { opacity: .7; cursor: wait; transform: none; }
+  .form-status { text-align: center; margin: 0 !important; min-height: 1.5em; font-weight: 700; color: #fff !important; }
+  .form-status.error { color: #ffb4a3 !important; }
+  .hp { position: absolute; left: -9999px; }
+  @media (max-width: 680px) { .form .row { grid-template-columns: 1fr; } }
 
   footer { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 0 40px; }
 
@@ -300,12 +316,29 @@
     <div class="wrap">
       <div class="contact-box">
         <h2>Need a helper?</h2>
-        <p>Send a message with the day and time you need help. Short notice is totally fine!</p>
-        <div class="contact-links">
-          <!-- Replace the number and email below with the real contact info -->
-          <a class="btn" href="sms:+15555555555">Text (555) 555-5555</a>
-          <a class="btn alt" href="mailto:hello@example.com">Email</a>
-        </div>
+        <p>Tell me when you need help and how to reach you, and I'll get back to you. Short notice is totally fine!</p>
+        <form id="request-form" class="form" novalidate>
+          <input type="hidden" name="access_key" value="c32f119e-d257-4ca7-bac0-cfceec0a3705">
+          <input type="hidden" name="subject" value="New mother's helper request">
+          <input type="hidden" name="from_name" value="Viv's Mother's Helper site">
+          <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
+          <div class="row">
+            <label>Your name
+              <input type="text" name="name" required autocomplete="name">
+            </label>
+            <label>Phone or email
+              <input type="text" name="contact" required autocomplete="email" placeholder="So I can reply">
+            </label>
+          </div>
+          <label>When do you need help?
+            <input type="text" name="when" placeholder="e.g. Sat 1–4pm, or today">
+          </label>
+          <label>Anything else?
+            <textarea name="message" rows="4" placeholder="Number and ages of kids, what you'd like help with…"></textarea>
+          </label>
+          <button class="btn" type="submit">Send request</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </div>
   </section>
@@ -314,6 +347,39 @@
 <footer>
   © 2026 Viv · Mother's Helper
 </footer>
+
+<script>
+  const form = document.getElementById('request-form');
+  const status = form.querySelector('.form-status');
+  const button = form.querySelector('button');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    status.className = 'form-status';
+    if (!form.elements['name'].value.trim() || !form.elements['contact'].value.trim()) {
+      status.textContent = 'Please add your name and a phone or email.';
+      status.classList.add('error');
+      return;
+    }
+    button.disabled = true;
+    status.textContent = 'Sending…';
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message);
+      form.reset();
+      status.textContent = 'Thanks! Your request was sent. I\'ll be in touch soon.';
+    } catch (err) {
+      status.textContent = 'Sorry, something went wrong. Please try again.';
+      status.classList.add('error');
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
 
 </body>
 </html>
